@@ -1,0 +1,113 @@
+baseURL = "https://liugaoyong.github.io/"
+locale = "zh-CN"
+defaultContentLanguage = "zh"
+hasCJKLanguage = true
+title = "Young's Blog"
+theme = "PaperMod"
+
+enableRobotsTXT = true
+buildDrafts = false
+buildFuture = false
+buildExpired = false
+
+[pagination]
+  pagerSize = 10
+
+[permalinks]
+  posts = "/posts/:slug/"
+
+[outputs]
+  home = ["HTML", "RSS", "JSON"]
+
+[params]
+  env = "production"
+  title = "Young's Blog"
+  description = "刘高勇的个人博客 — 计算化学、分子模拟与 Linux 实践笔记"
+  author = "LiuGaoyong"
+  DateFormat = "2006-01-02"
+  defaultTheme = "auto"
+  disableThemeToggle = false
+
+  ShowReadingTime = true
+  ShowShareButtons = false
+  ShowPostNavLinks = true
+  ShowBreadCrumbs = true
+  ShowCodeCopyButtons = true
+  ShowWordCount = true
+  ShowRssButtonInSectionTermList = true
+  UseHugoToc = true
+  ShowToc = true
+  TocOpen = false
+  math = false
+
+  [params.label]
+    text = "Young's Blog"
+    icon = "/images/avatar.jpg"
+    iconHeight = 32
+
+  [params.homeInfoParams]
+    Title = "你好，我是刘高勇 (Young)"
+    Content = "记录计算化学、分子模拟、科研工具与 Linux 运维实践笔记。"
+
+  [[params.socialIcons]]
+    name = "github"
+    url = "https://github.com/LiuGaoyong"
+
+  [[params.socialIcons]]
+    name = "email"
+    url = "mailto:liugaoyong_88@163.com"
+
+  [[params.socialIcons]]
+    name = "rss"
+    url = "/index.xml"
+
+[[menu.main]]
+  identifier = "archives"
+  name = "归档"
+  url = "/archives/"
+  weight = 10
+
+[[menu.main]]
+  identifier = "categories"
+  name = "分类"
+  url = "/categories/"
+  weight = 20
+
+[[menu.main]]
+  identifier = "tags"
+  name = "标签"
+  url = "/tags/"
+  weight = 30
+
+[[menu.main]]
+  identifier = "resources"
+  name = "资源"
+  url = "/resources/"
+  weight = 40
+
+[[menu.main]]
+  identifier = "search"
+  name = "搜索"
+  url = "/search/"
+  weight = 50
+
+[[menu.main]]
+  identifier = "about"
+  name = "关于"
+  url = "/about/"
+  weight = 60
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+    [markup.goldmark.extensions]
+      [markup.goldmark.extensions.passthrough]
+        enable = true
+        [markup.goldmark.extensions.passthrough.delimiters]
+          block = [["\\[", "\\]"], ["$$", "$$"]]
+          inline = [["\\(", "\\)"]]
+  [markup.highlight]
+    noClasses = false
+    codeFences = true
+    guessSyntax = true
