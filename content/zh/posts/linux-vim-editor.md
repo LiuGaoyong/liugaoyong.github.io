@@ -1,7 +1,7 @@
 ---
 title: "VIM 编辑器"
 date: 2018-04-23T12:00:56+08:00
-draft: true
+draft: false
 slug: "linux-vim-editor"
 categories:
   - "Linux运维"

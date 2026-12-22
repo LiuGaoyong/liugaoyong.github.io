@@ -1,7 +1,7 @@
 ---
 title: "Linux Web Services: Apache httpd (LAMP Stack)"
 date: 2018-04-28T18:09:19+08:00
-draft: true
+draft: false
 slug: "linux-httpd"
 categories:
   - "Linux Ops"

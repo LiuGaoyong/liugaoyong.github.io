@@ -1,7 +1,7 @@
 ---
 title: "单点能(SPE)计算的结果"
 date: 2018-02-12T11:09:19+08:00
-draft: true
+draft: false
 slug: "gaussian-1-spe"
 math: true
 categories:

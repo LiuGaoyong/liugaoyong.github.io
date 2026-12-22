@@ -21,8 +21,9 @@ tags:
 | 0 | [Gaussian 09 基于 Linux 的安装](/posts/gaussian-09-install/) | 软件安装 |
 | 1 | [GaussView 5 基于 Linux 的安装](/posts/gaussview-install/) | 可视化工具 |
 | 2 | [第一次 Gaussian 计算（输入文件与执行入门）](/posts/gaussian-0/) | 入门教程 |
-| 3 | [Gaussian 常用的脚本与命令](/posts/gaussian-useful-scripts-and-commands/) | 结果提取 |
-| 4 | [Gaussian L502 错误（SCF 收敛失败）排查与解决](/posts/gaussian-l502-error/) | 常见报错 |
+| 3 | [单点能（SPE）计算的结果解读](/posts/gaussian-1-spe/) | 入门教程 |
+| 4 | [Gaussian 常用的脚本与命令](/posts/gaussian-useful-scripts-and-commands/) | 结果提取 |
+| 5 | [Gaussian L502 错误（SCF 收敛失败）排查与解决](/posts/gaussian-l502-error/) | 常见报错 |
 
 ---
 

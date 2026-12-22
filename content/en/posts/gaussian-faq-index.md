@@ -21,8 +21,9 @@ Curated index of Gaussian installation guides, tutorials, parsing commands, and 
 | 0 | [Installing Gaussian 09 on Linux](/en/posts/gaussian-09-install/) | Installation |
 | 1 | [Installing GaussView 5 on Linux](/en/posts/gaussview-install/) | Visualization |
 | 2 | [Your First Gaussian Calculation](/en/posts/gaussian-0/) | Getting Started |
-| 3 | [Useful Scripts and Commands for Gaussian](/en/posts/gaussian-useful-scripts-and-commands/) | Output Parsing |
-| 4 | [Troubleshooting Gaussian L502 Error (SCF Convergence Failure)](/en/posts/gaussian-l502-error/) | Troubleshooting |
+| 3 | [Interpreting Single-Point Energy (SPE) Results](/en/posts/gaussian-1-spe/) | Getting Started |
+| 4 | [Useful Scripts and Commands for Gaussian](/en/posts/gaussian-useful-scripts-and-commands/) | Output Parsing |
+| 5 | [Troubleshooting Gaussian L502 Error (SCF Convergence Failure)](/en/posts/gaussian-l502-error/) | Troubleshooting |
 
 ---
 

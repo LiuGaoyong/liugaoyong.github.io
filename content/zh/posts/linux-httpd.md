@@ -1,7 +1,7 @@
 ---
 title: "Linux服务——web（LAMP之httpd）"
 date: 2018-04-28T18:09:19+08:00
-draft: true
+draft: false
 slug: "linux-httpd"
 categories:
   - "Linux运维"
