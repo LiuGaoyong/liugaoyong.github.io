@@ -14,147 +14,136 @@ tags:
   - "Regular_Expression"
 ---
 
-### The `grep` Command
+**Changelog**
 
-#### Purpose
-
-> Searches text according to a pattern and prints lines that match.
-
-#### Common Options
-
-> `--color`: highlight matching text in color
-
-> `-i`: case-insensitive matching
-
-> `-v`: invert match (print lines that do not match)
-
-> `-o`: print only the matched parts of a line
-
-> `-E` (`egrep`): interpret pattern as an extended regular expression (by default `grep` uses basic regular expressions)
-
-> `-F` (`fgrep`): treat pattern as fixed literal strings rather than regular expressions
+> - 2018-04-14: Created
+> - 2026-12-22: Fixed regex bug in Example 3 (`*` allowed zero non-whitespace chars) and table formatting; added common `grep` flags, POSIX character classes, and ERE equivalents
 
 ---
 
-### Regular Expressions
+### 1. The `grep` Command
 
-#### Basic Regular Expressions (BRE)
+#### Purpose
 
-> Character Matching
+Searches text line by line against a pattern and prints lines that match (or do not match) to standard output.
 
-Symbol | Meaning
---- | ---
-`.` | Any single character
-`[ ]` | Any single character within the specified set
-`[^ ]` | Any single character outside the specified set
+#### Common Options
 
-> Quantifiers (greedy by default)
+| Option | Meaning |
+| :--- | :--- |
+| `--color=auto` | Highlight matched substrings in color |
+| `-i` | Case-insensitive matching |
+| `-v` | Invert match (print non-matching lines) |
+| `-o` | Print only the matched substring instead of the entire line |
+| `-n` | Prefix each matching line with its line number |
+| `-c` | Print only a count of matching lines |
+| `-r` / `-R` | Recursively search files under directories |
+| `-A N` / `-B N` / `-C N` | Show `N` lines of trailing / leading / surrounding context |
+| `-E` (`egrep`) | Interpret pattern as an **Extended Regular Expression (ERE)** (default is BRE) |
+| `-F` (`fgrep`) | Treat pattern as literal fixed strings (faster, no regex parsing) |
 
-Symbol | Meaning
---- | ---
-`*` | Zero or more occurrences of the preceding item (`0, 1, ...`)
-`\?` | Zero or one occurrence (`0, 1`)
-`\{m,n\}` | Between `m` and `n` occurrences (`m, m+1, ..., n`)
+---
 
-> Anchors
+### 2. Regular Expressions
 
-Symbol | Meaning
---- | ---
-`^` | Start of line
-`$` | End of line
-`^$` | Blank line
-`\<` (`\b`) | Start of word
-`\>` (`\b`) | End of word
+#### 1. Basic Regular Expressions (BRE)
 
-> Grouping & Backreferences
+**Character Matching**
 
-Symbol | Meaning
---- | ---
-`\( \)` | Groups sub-expressions as a single unit
-`\1` | Backreference to the 1st capturing group
-`\2` | Backreference to the 2nd capturing group
-`...` | Additional capturing groups
+| Symbol | Meaning |
+| :--- | :--- |
+| `.` | Any single character (except newline) |
+| `[ ]` | Any single character in the bracketed set (e.g., `[0-9]`, `[a-zA-Z]`) |
+| `[^ ]` | Any single character outside the bracketed set |
 
-#### Extended Regular Expressions (ERE)
+Common POSIX character classes (used inside `[ ]` for locale safety): `[[:digit:]]`, `[[:alpha:]]`, `[[:alnum:]]`, `[[:space:]]`, `[[:lower:]]`, `[[:upper:]]`.
 
-> Character Matching (<mark>same as BRE</mark>)
+**Quantifiers (greedy by default)**
 
-Symbol | Meaning
---- | ---
-`.` | Any single character
-`[ ]` | Any single character within the specified set
-`[^ ]` | Any single character outside the specified set
+| Symbol | Meaning |
+| :--- | :--- |
+| `*` | Zero or more occurrences of the preceding item |
+| `\?` | Zero or one occurrence (GNU extension) |
+| `\+` | One or more occurrences (GNU extension) |
+| `\{m,n\}` | Between `m` and `n` occurrences (`\{m,\}` for at least `m`, `\{m\}` for exactly `m`) |
 
-> Quantifiers (greedy by default)
+**Anchors**
 
-Symbol | Meaning
---- | ---
-`*` | Zero or more occurrences (`0, 1, ...`)
-`?` | Zero or one occurrence (`0, 1`)
-`+` | One or more occurrences (`1, ...`)
-`{m,n}` | Between `m` and `n` occurrences (`m, m+1, ..., n`)
+| Symbol | Meaning |
+| :--- | :--- |
+| `^` | Start of line |
+| `$` | End of line |
+| `^$` | Empty line |
+| `\<` (or `\b`) | Start of word |
+| `\>` (or `\b`) | End of word |
 
-> Anchors
+**Grouping & Backreferences**
 
-Symbol | Meaning
---- | ---
-`^` | Start of line
-`$` | End of line
-`^$` | Blank line
-`\<` (`\b`) | Start of word
-`\>` (`\b`) | End of word
+| Symbol | Meaning |
+| :--- | :--- |
+| `\( \)` | Groups and captures a sub-expression |
+| `\1`, `\2`, ... | Backreference to the 1st, 2nd, ... capturing group |
 
-> Grouping & Backreferences
+---
 
-Symbol | Meaning
---- | ---
-`()` | Groups sub-expressions as a single unit
-`\1` | Backreference to the 1st capturing group
-`\2` | Backreference to the 2nd capturing group
-`...` | Additional capturing groups
+#### 2. Extended Regular Expressions (ERE, `grep -E`)
 
-> Alternation
+Character matching and anchors are <mark>the same as BRE</mark>, while quantifiers, grouping, and alternation no longer require backslash escapes:
 
-Symbol | Meaning
---- | ---
-`\|` (written `|` in ERE) | Logical OR
+| Category | Symbol | Meaning |
+| :--- | :--- | :--- |
+| Quantifiers | `*`, `?`, `+`, `{m,n}` | 0+, 0 or 1, 1+, or `m` to `n` occurrences |
+| Grouping | `( )`, `\1`, `\2` | Capturing group and backreferences |
+| Alternation | `\|` (written `|` in ERE) | Logical OR (e.g., `grep -E 'cat|dog'`) |
 
-### Practice Examples
+---
 
-#### 1. Display lines in `/proc/meminfo` starting with `s` (case-insensitive)
+### 3. Practice Examples
 
-```sh
+#### 1. Lines in `/proc/meminfo` starting with `s` (case-insensitive)
+
+```bash
 grep -i '^s' /proc/meminfo
-
+# or:
 grep '^[sS]' /proc/meminfo
 ```
 
-#### 2. Display lines in `/etc/passwd` ending with `nologin`
+#### 2. Lines in `/etc/passwd` ending with `nologin`
 
-```sh
+```bash
 grep 'nologin$' /etc/passwd
 ```
 
-#### 3. Display lines in `/etc/inittab` starting with `#`, followed by one or more whitespace characters and then non-whitespace characters
+#### 3. Lines in `/etc/inittab` starting with `#`, followed by whitespace and at least one non-whitespace character
 
-```sh
-grep '^#[[:space:]]\{1,\}[^[:space:]]*' /etc/inittab
+> Note: using `[^[:space:]]*` would erroneously match blank comments (`#   `); require at least one non-whitespace character with `[^[:space:]]`.
+
+```bash
+# BRE
+grep '^#[[:space:]]\{1,\}[^[:space:]]' /etc/inittab
+
+# ERE (cleaner)
+grep -E '^#[[:space:]]+[^[:space:]]' /etc/inittab
 ```
 
-#### 4. Display lines in `/etc/inittab` containing `:digit:` (a single digit between two colons)
+#### 4. Lines in `/etc/inittab` containing `:digit:`
 
-```sh
+```bash
 grep ':[0-9]:' /etc/inittab
 ```
 
-#### 5. Display lines in `/boot/grub/grub.conf` starting with one or more whitespace characters
+#### 5. Lines in `/boot/grub/grub.conf` beginning with one or more whitespace characters
 
-```sh
+```bash
 grep '^[[:space:]]\{1,\}' /boot/grub/grub.conf
+# or ERE:
+grep -E '^[[:space:]]+' /boot/grub/grub.conf
 ```
 
-#### 6. Display lines in `/etc/inittab` that begin and end with the exact same digit
+#### 6. Lines in `/etc/inittab` that start and end with the exact same digit
 
-```sh
+```bash
 grep '^\([0-9]\).*\1$' /etc/inittab
+# or ERE:
+grep -E '^([0-9]).*\1$' /etc/inittab
 ```

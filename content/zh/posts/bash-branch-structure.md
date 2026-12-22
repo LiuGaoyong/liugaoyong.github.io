@@ -13,226 +13,249 @@ tags:
   - "Branch_Structure"
 ---
 
-**更新日志** 
+**更新日志**
 
-> 2018-04-14: 创建
-  2018-04-15：增加字符测试
+> - 2018-04-14：创建
+> - 2018-04-15：增加字符测试
+> - 2026-12-22：修正字符串测试表（`!=`、`-n`、`-z`、`>` 含义错误）、算术表达式写法及例题 2 管道 `$?` 逻辑 Bug；补全例题 7 脚本，并补充逻辑组合运算符与 `case` 多分支语句
 
 ---
 
+### 一、Bash 条件测试
 
-### Bash条件测试
+#### 1. 整数测试（双目操作符）
 
-#### 条件测试种类
+| 符号 | 数学符号 | 含义 |
+| :--- | :---: | :--- |
+| `-eq` | `=` | 相等（equal） |
+| `-ne` | `≠` | 不等（not equal） |
+| `-gt` | `>` | 大于（greater than） |
+| `-ge` | `≥` | 大于等于（greater or equal） |
+| `-lt` | `<` | 小于（less than） |
+| `-le` | `≤` | 小于等于（less or equal） |
 
-##### 整数测试（双目操作符）
+#### 2. 字符串测试（双目 / 单目）
 
-符号 | 数学符号 |含义
----  |---|---
--eq  | = | 相等测试
--ne  | ≠ | 不等测试
--gt  | > | 大于测试
--ge  | ≥ | 大于等于
--lt  | < | 小于测试
--le  | ≤ | 小于等于测试
+| 符号 | 含义 |
+| :--- | :--- |
+| `=` / `==` | 判断两个字符串是否**相等**（POSIX `[ ]` 推荐用 `=`，`[[ ]]` 两者皆可） |
+| `!=` | 判断两个字符串是否**不相等** |
+| `<` | 按 ASCII 字典序小于（在 `[ ]` 中需转义为 `\<`，在 `[[ ]]` 中直接写 `<`） |
+| `>` | 按 ASCII 字典序大于（在 `[ ]` 中需转义为 `\>`，在 `[[ ]]` 中直接写 `>`） |
+| `-n "$STR"` | 判断字符串是否**非空**（长度 > 0） |
+| `-z "$STR"` | 判断字符串是否**为空**（长度 = 0） |
 
-##### 字符串测试（双目单目都有）
+> <mark>最佳实践</mark>：在 `[ ... ]` 中使用变量务必加双引号（如 `[ -n "$STR" ]`），否则当变量为空或含空格时会触发语法报错。
 
-符号|含义
---- |---
-==  | 判断两个字符串是否相等
-!=  | 判断两个字符串是否相等
-<  | 按照字符ASCII数字从前向后比较，数值大的大
-\>  |
--n  | 判断字符串是不是为空串
--z  | 判断字符串是不是为空串
+#### 3. 文件测试（单目操作符）
 
-##### 文件测试（单目操作符）
+| 符号 | 含义 |
+| :--- | :--- |
+| `-e "$FILE"` | 路径是否存在 |
+| `-f "$FILE"` | 是否存在且为普通文件 |
+| `-d "$FILE"` | 是否存在且为目录 |
+| `-L "$FILE"` | 是否为符号链接（软链接） |
+| `-r "$FILE"` | 当前用户是否可读 |
+| `-w "$FILE"` | 当前用户是否可写 |
+| `-x "$FILE"` | 当前用户是否可执行 |
+| `-s "$FILE"` | 文件是否存在且非空（大小 > 0） |
 
-符号|含义
---- |---
--e $FILENAME | 是否存在
--f $FILENAME | 是否是文件
--d $FILENAME | 是不是目录
--r $FILENAME | 有没有读权限
--w $FILENAME | 有没有写权限
--x $FILENAME | 有没有执行权限
-
-#### 条件测试表达式
-
-```sh
-[ expression ]
-
-[[ expression ]]
-
-test expression  # test 是一个Bash命令
-```
-
-#### 算术运算的实现方式
-
-```sh
-let $A+$B
-
-$[ $A+$B ]
-
-$(( $A+$B ))
-
-expr ` $A + $B `   	# 注：表达式中各操作数及运算符之间要有空格
-                        # 而且要使用命令引用
-```
-
-
-### 分支结构（if语句）
-
-#### 单分支的if语句
-
-```sh
-if 条件判断表达式; then
-  expression1
-  expression2
-  ...
-fi
-```
-
-#### 双分支的if语句
-
-```sh
-if 条件判断表达式; then
-  expression1
-  ...
-else
-  expression2
-  ...
-fi
-```
-
-#### 多分支的if语句
+#### 4. 条件测试与逻辑组合写法
 
 ```bash
+[ expression ]       # 等价于 test 命令，方括号内外必须留空格
+[[ expression ]]     # Bash 扩展测试：支持 && / ||、正则 =~ 且防空变量分裂，推荐优先使用
+test expression      # 内置测试命令
+
+# 逻辑组合：与(&&)、或(||)、非(!)
+if [[ -f "$file" && -r "$file" ]]; then
+  echo "Readable regular file"
+fi
+```
+
+#### 5. 整数算术运算
+
+```bash
+C=$(( A + B ))        # 推荐写法：POSIX 标准，最清晰高效
+let C=A+B             # Bash 内置算术赋值
+C=$(expr "$A" + "$B") # 传统外部命令：运算符两侧必须有空格，乘号需转义为 \*
+# 注：旧语法 $[ A + B ] 已废弃，不建议继续使用
+```
+
+---
+
+### 二、分支结构
+
+#### 1. `if` / `elif` / `else` 语句
+
+```bash
+# 单分支
+if 条件判断表达式; then
+  expression1
+fi
+
+# 双分支
+if 条件判断表达式; then
+  expression1
+else
+  expression2
+fi
+
+# 多分支
 if 条件判断表达式1; then
   expression1
-  ...
 elif 条件判断表达式2; then
   expression2
-  ...
-  
-... ...
-
-elif 条件判断表达式4; then
-  expression4
-  ...
 else
-  expression5
-  ...
+  expression3
 fi
 ```
 
-### 实例练习
+#### 2. `case` 多分支模式匹配
 
-#### 给定一个用户：如果其UID为0，就显示此为管理员；否则，就显示其为普通用户；
+当需要根据同一个变量的多个离散取值或通配符分支时，`case` 比多层 `elif` 更清晰：
+
+```bash
+case "$1" in
+  start)
+    echo "Starting service..."
+    ;;
+  stop)
+    echo "Stopping service..."
+    ;;
+  restart|reload)
+    echo "Reloading service..."
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|reload}"
+    exit 1
+    ;;
+esac
+```
+
+---
+
+### 三、实例练习
+
+#### 1. 给定用户名：若 UID 为 0 则显示管理员，否则显示普通用户
 
 ```bash
 #!/bin/bash
-# Auther: LiuGaoyong
+# Author: LiuGaoyong
 # Date:   2018-04-15
 
-USER_UID=$(id -u $1)  # $1为脚本所带的第一个参数，类似的$2,$3...
+USER_UID=$(id -u "$1")  # $1 为脚本第一个位置参数，依此类推 $2、$3...
 
-if [ $USER_UID -eq 0 ]; then
-  echo "This is administration."
+if [ "$USER_UID" -eq 0 ]; then
+  echo "This is an administrator."
 else
-  echo "This is a commen user."
+  echo "This is a regular user."
 fi
 ```
 
-#### 判断系统上是否有用户的默认shell为bash；如果有，就显示有多少个；否则，就显示没有这类用户；
+#### 2. 判断系统上是否有默认 Shell 为 `bash` 的用户；若有则输出人数
 
-```sh
+> <mark>避坑说明</mark>：原写法先运行 `grep "bash$" /etc/passwd | wc -l` 再判断 `$?` 存在逻辑缺陷——管道的 `$?` 默认是最后一条命令 `wc -l` 的退出状态（恒为 `0`），即使匹配数为 0 也会误判为真！正确做法是直接判断计数是否大于 0，或用 `grep -c`。
+
+```bash
 #!/bin/bash
-# Auther: LiuGaoyong
+# Author: LiuGaoyong
 # Date:   2018-04-15
 
-BASH_USER_NUMBER=$( grep "bash$" /etc/passwd | wc -l )
-if [ $? -eq 0 ]; then  # $？为其前一行命令的执行状态返回值（ 0=True, 1...=False ）
-  echo "There are $BASH_USER_NUMBER user(s) which use(s) bash."
+BASH_USER_NUMBER=$(grep -c 'bash$' /etc/passwd)
+if [ "$BASH_USER_NUMBER" -gt 0 ]; then
+  echo "There are $BASH_USER_NUMBER user(s) whose default shell is bash."
 else
-  echo "There aren't any users which use bash."
+  echo "There aren't any users whose default shell is bash."
 fi
 
-#	命令执行结果 ≠ 命令执行状态
-#		1.  A=`ls`	 # 引用执行结果
-#		2.  ls; A=$? # 引用执行状态
-
+# 区分命令输出与命令退出状态：
+#   1. A=$(ls)    # 捕获标准输出结果
+#   2. ls; A=$?   # 捕获上一条命令的退出状态码（0 表示成功，非 0 表示失败）
 ```
 
-#### 给定一个文件，判断这个文件中是否有空白行；如果有，则显示其空白行数；否则，显示没有空白行。
+#### 3. 判断给定文件是否存在空白行；若有则输出空白行数
 
-```sh
+```bash
 #!/bin/bash
-# Auther: LiuGaoyong
+# Author: LiuGaoyong
 # Date:   2018-04-15
 
-BLANK_LINE_NUMBER=$( grep "^$" $1 | wc -l )
-if [ $BLANK_LINE_NUMBER -ne 0 ]; then
+BLANK_LINE_NUMBER=$(grep -c '^$' "$1")
+if [ "$BLANK_LINE_NUMBER" -ne 0 ]; then
   echo "There are $BLANK_LINE_NUMBER blank line(s)."
 else
   echo "There aren't any blank lines."
 fi
 ```
 
-#### 判断给定用户UID与GID是否一样。如果一样，就显示“good guy”；否则，就显示“bad guy”。
+#### 4. 判断给定用户的 UID 与 GID 是否相同（相同输出 `good guy`，否则 `bad guy`）
 
-```sh
+```bash
 #!/bin/bash
-# Auther: LiuGaoyong
+# Author: LiuGaoyong
 # Date:   2018-04-15
 
-USER_UID=`id -u $1`
-GROUP_ID=`id -g $1`
-if [ $USER_UID -eq $GROUP_ID ]; then
+USER_UID=$(id -u "$1")
+GROUP_ID=$(id -g "$1")
+if [ "$USER_UID" -eq "$GROUP_ID" ]; then
   echo "good guy"
 else
   echo "bad guy"
 fi
 ```
 
-#### (不使用id命令)判断给定用户UID与GID是否一样。如果一样，就显示“good guy”；否则，就显示“bad guy”。
+#### 5. 不使用 `id` 命令，通过 `/etc/passwd` 判断 UID 与 GID 是否相同
 
-```sh
+```bash
 #!/bin/bash
-# Auther: LiuGaoyong
+# Author: LiuGaoyong
 # Date:   2018-04-15
 
-USER_UID=`grep "^$1:" /etc/passwd | cut -d: -f3`
-GROUP_ID=`grep "^$1:" /etc/passwd | cut -d: -f4`
-if [ $USER_UID -eq $GROUP_ID ]; then
+USER_UID=$(grep "^$1:" /etc/passwd | cut -d: -f3)
+GROUP_ID=$(grep "^$1:" /etc/passwd | cut -d: -f4)
+if [ "$USER_UID" -eq "$GROUP_ID" ]; then
   echo "good guy"
 else
   echo "bad guy"
 fi
 
-#	cut命令：字符串剪切
-#		-d ：指定剪切的定位字符
-#		-f ：指定剪切的字段数
-
+# cut 命令按列截取：
+#   -d : 指定字段分隔符
+#   -f : 指定提取第几列
 ```
 
-#### 如果是一个普通文件，就显示之；如果是一个目录，亦显示之；否则，此为无法识别之文件；
+#### 6. 判断给定路径是普通文件、目录还是其他/不存在
 
-```sh
+```bash
 #!/bin/bash
-# Auther: LiuGaoyong
+# Author: LiuGaoyong
 # Date:   2018-04-15
 
-if [ ! -e $1 ]; then
-  echo "Can't dentified."
-elif [ -f $1 ]; then 
-  echo "$1 is a file."
-elif [ -d $1 ]; then 
+if [ ! -e "$1" ]; then
+  echo "$1 does not exist."
+elif [ -f "$1" ]; then
+  echo "$1 is a regular file."
+elif [ -d "$1" ]; then
   echo "$1 is a directory."
 else
-  echo "Can't dentified."
+  echo "$1 is another file type."
 fi
 ```
 
-#### 传递一个用户名参数给脚本，判断此用户的用户名跟其基本组的组名是否一致，并将结果显示出来。
+#### 7. 判断给定用户的用户名与其基本组名是否一致
+
+```bash
+#!/bin/bash
+# Author: LiuGaoyong
+# Date:   2018-04-15
+
+USER_NAME="$1"
+PRIMARY_GROUP=$(id -gn "$USER_NAME")
+
+if [ "$USER_NAME" = "$PRIMARY_GROUP" ]; then
+  echo "Username '$USER_NAME' matches its primary group '$PRIMARY_GROUP'."
+else
+  echo "Username '$USER_NAME' differs from its primary group '$PRIMARY_GROUP'."
+fi
+```

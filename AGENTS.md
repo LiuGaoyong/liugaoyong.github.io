@@ -94,8 +94,8 @@ tags:
 - 英文版博文同步保持 `date` 与 `draft` 一致，但**不要复制**仅用于中文旧站重定向的根路径 `aliases`（防止与中文页路径冲突）。
 - 站内博文互链：中文正文使用 `/posts/<slug>/`，英文正文使用 `/en/posts/<slug>/`；共享图片统一使用 `/images/...`。
 - **复用统一双语分类与标签体系**（避免近义碎片化）：
-  - 分类对照：`化学`↔`Chemistry`、`计算化学软件安装`↔`Computational Chemistry Software`、`量子化学计算`↔`Quantum Chemistry`、`Gaussian 入门`↔`Gaussian Basics`、`单点能`↔`Single-Point Energy`、`Linux运维`↔`Linux Ops`、`Bash编程`↔`Bash Scripting`、`系统基础`↔`System Basics`、`系统管理`↔`System Administration`、`服务管理`↔`Service Management`、`系统监控`↔`System Monitoring`、`Gentoo`↔`Gentoo`、`奇淫巧技`↔`Tips & Tricks`、`生活小技巧`↔`Practical Tips`、`Origin软件的使用`↔`Origin Tips`、`随笔`↔`Notes`。
-  - 英文标签（`Computational Chemistry`、`Gaussian`、`VASP`、`Amber`、`GaussView`、`Linux`、`Shell`、`bash`、`Chrome`、`Origin` 等）在中英文两侧直接复用；中文标签 `生活记录` 对应 `Daily Life`。
+  - 分类对照：`化学`↔`Chemistry`、`计算化学软件安装`↔`Computational Chemistry Software`、`量子化学计算`↔`Quantum Chemistry`、`Gaussian 入门`↔`Gaussian Basics`、`单点能`↔`Single-Point Energy`、`Linux运维`↔`Linux Ops`、`Bash编程`↔`Bash Scripting`、`系统基础`↔`System Basics`、`系统管理`↔`System Administration`、`服务管理`↔`Service Management`、`系统监控`↔`System Monitoring`。
+  - 英文标签（`Computational Chemistry`、`Gaussian`、`VASP`、`Amber`、`GaussView`、`FAQ`、`Linux`、`Shell`、`bash`、`grep`、`sed`、`vim`、`Network`、`Web`、`LAMP`、`httpd`、`cacti`、`Disk` 等）在中英文两侧直接复用。
 
 ### 数学公式（KaTeX 与 Goldmark Passthrough）
 

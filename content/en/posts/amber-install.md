@@ -13,106 +13,142 @@ tags:
 
 **Changelog**
 
-> 2017-02-19: Created
+> - 2017-02-19: Created
+> - 2017-05-19: Published
+> - 2026-12-22: Fixed `tar` flags and `DO_PARALLEL` typo; added compiler dependencies, `amber.sh` sourcing, test summary check, and modern installation notes
 
 ---
 
-## Prerequisites
+## 1. Prerequisites
 
-- Required system libraries
-- Amber 14
-- AmberTools 14
-- OpenMPI (required for the parallel build)
-- Linux environment (e.g., CentOS 6.8)
+- GNU compilers and build tools (`gcc`, `g++`, `gfortran`, `flex`, `bison`, `patch`, `bc`)
+- Amber 14 and AmberTools 14 source archives (officially distributed as `.tar.bz2`)
+- OpenMPI (required for the MPI parallel build)
+- Linux environment (e.g., CentOS 6/7 or Ubuntu)
 
-## Installation Steps
+---
 
-### 1. Install System Libraries
+## 2. Installation Steps
 
-```sh
-yum install libXt-devel libXext-devel libX11-devel \
-            libICE-devel libSM-devel fftw.x86_64
+### 1. Install Compilers and System Libraries
+
+On CentOS / RHEL:
+
+```bash
+sudo yum install -y gcc gcc-c++ gcc-gfortran flex bison patch bc bzip2 \
+                    libXt-devel libXext-devel libX11-devel \
+                    libICE-devel libSM-devel fftw-devel
 ```
 
-### 2. Install Serial Amber
+> On Ubuntu / Debian: `sudo apt install -y build-essential gfortran flex bison patch bc libbz2-dev zlib1g-dev libx11-dev libxt-dev libxext-dev libfftw3-dev`.
 
-- Extract the Amber 14 and AmberTools 14 archives (`tar zxvf <archive>`).
-- Add the following to `~/.bashrc`:
+### 2. Build Serial Amber
 
-```sh
-# Amber14 setup
-export AMBERHOME="/path/to/amber"
+1. Extract both Amber 14 and AmberTools 14 into the same parent directory (both unpack into `amber14/`):
+
+```bash
+# Use -jxvf for .tar.bz2 archives, or -zxvf for .tar.gz
+tar -jxvf AmberTools14.tar.bz2
+tar -jxvf Amber14.tar.bz2
 ```
 
-- Compile from the terminal:
+2. Set `AMBERHOME` in `~/.bashrc` and reload:
 
-```sh
-cd $AMBERHOME
+```bash
+# Amber 14 setup
+export AMBERHOME="/path/to/amber14"
+```
+
+```bash
+source ~/.bashrc
+```
+
+3. Configure and compile:
+
+```bash
+cd "$AMBERHOME"
 ./configure gnu
+source "$AMBERHOME/amber.sh"
+make -j4 install
+```
+
+> Adding `source "$AMBERHOME/amber.sh"` to `~/.bashrc` automatically configures `PATH`, `LD_LIBRARY_PATH`, and `PYTHONPATH`.
+
+### 3. Build OpenMPI
+
+If a compatible OpenMPI built with the same `gfortran` is not already installed, compile OpenMPI into a user directory:
+
+```bash
+tar -zxvf openmpi-x.y.z.tar.gz
+mkdir -p "/home/<username>/openmpi_after_compile"
+cd openmpi-x.y.z
+./configure --prefix="/home/<username>/openmpi_after_compile"
+make -j4
 make install
 ```
 
-### 3. Install OpenMPI
+Add OpenMPI to `~/.bashrc` and <mark>reload immediately</mark> so `./configure -mpi` can locate `mpif90` and `mpicc`:
 
-- Extract the OpenMPI archive (`tar zxvf <archive>`).
-- Compile from the terminal:
-
-```sh
-cd /home/<username>
-mkdir openmpi_after_compile
-cd "/path/to/openmpi-source"
-./configure --prefix=/home/<username>/openmpi_after_compile
-make install
+```bash
+# OpenMPI setup
+export MPI_HOME="/home/<username>/openmpi_after_compile"
+export PATH="$MPI_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$MPI_HOME/lib"
 ```
 
-- Add the following to `~/.bashrc`:
-
-```sh
-# openMPI setup
-export MPI_HOME=/home/<username>/openmpi_after_compile
-export PATH=$PATH:$MPI_HOME/bin
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$MPI_HOME/lib
+```bash
+source ~/.bashrc
+which mpirun mpif90   # Confirm both point to $MPI_HOME/bin/
 ```
 
-### 4. Install Parallel Amber
+### 4. Build Parallel Amber (MPI)
 
-- Compile from the terminal:
+Clean previous object files and rebuild with `-mpi`:
 
-```sh
-cd $AMBERHOME
+```bash
+cd "$AMBERHOME"
 make clean
 ./configure -mpi gnu
-make install
+source "$AMBERHOME/amber.sh"
+make -j4 install
 ```
 
-- Add the following to `~/.bashrc`:
+Finalize `~/.bashrc` (note the exact variable name **`DO_PARALLEL`**):
 
-```sh
-# Amber14 setup
-export AMBERHOME="/path/to/amber"
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$AMBERHOME/lib
-export PATH=$PATH:$AMBERHOME/bin
-export DO_PARALLEL="mpirun -np 8"
+```bash
+# Amber 14 setup
+export AMBERHOME="/path/to/amber14"
+source "$AMBERHOME/amber.sh"
+export DO_PARALLEL="mpirun -np 4"   # Keep within physical cores; some tests require 2 or 4 ranks
 ```
 
-### 5. Run Test Suites (Optional)
-
-- Execute in the terminal:
-
-```sh
-cd $AMBERHOME/test
-make
-# Test serial Amber
-./test_amber_serial.sh >& test_serial.log &
-# Test parallel Amber
-./test_amber_clean.sh
-./test_amber_parallel.sh >& test_parallel.log &
-
-cd $AMBERHOME/AmberTools/test
-# Test serial AmberTools
-./test_at_serial.sh >& test_serial.log &
-# Test parallel AmberTools
-./test_at_parallel.sh >& test_parallel.log &
+```bash
+source ~/.bashrc
 ```
 
-- Inspect the four generated `.log` files to verify the installation.
+### 5. Run the Test Suite (Optional but Recommended)
+
+```bash
+cd "$AMBERHOME"
+
+# Serial tests (Amber + AmberTools)
+make test > test_serial.log 2>&1
+
+# Parallel tests (requires DO_PARALLEL)
+make test.parallel > test_parallel.log 2>&1
+```
+
+Inspect the test summary:
+
+```bash
+grep -E "passed|FAILED|Program error" test_serial.log test_parallel.log
+```
+
+> Occasional tiny numerical differences (`possible FAILURE`) are usually harmless—check the `.dif` files under `logs/`. Widespread `Program error` entries usually indicate a library path or MPI mismatch.
+
+---
+
+## 3. Additional Notes
+
+- **GPU build (CUDA)**: On systems with NVIDIA GPUs and CUDA Toolkit, you can additionally build `pmemd.cuda` via `./configure -cuda gnu && make install` (and multi-GPU `pmemd.cuda.MPI` with `-cuda -mpi`).
+- **Modern AmberTools**: If you only need modern AmberTools utilities (`antechamber`, `tleap`, `cpptraj`, `parmed`), installing `conda-forge::ambertools` via Conda / Pixi is much simpler than compiling from source.

@@ -14,51 +14,102 @@ tags:
 
 **Changelog**
 
-> 2018-02-08: Created
+> - 2018-02-08: Created
+> - 2026-12-22: Fixed command typo (`go9` -> `g09`) and input-section blank-line notes; added copyable `water.gjf` example, keyword guidance, and output verification
 
 ---
 
-### Gaussian Input File (`water.gjf`)
+### 1. Gaussian Input File (`water.gjf`)
 
-> See [GaussView tutorials](https://www.baidu.com/s?wd=GaussView%20%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B&rsv_spt=1&rsv_iqid=0xa91889190003e46e&issp=1&f=8&rsv_bp=0&rsv_idx=2&ie=utf-8&tn=sitehao123&rsv_enter=1&rsv_n=2&rsv_sug3=1)
+You can build an input file with GaussView or write a `.gjf` / `.com` file directly in any text editor:
+
 ![](http://p7b7this6.bkt.clouddn.com/18-6-3/39730769.jpg)
 
-### Anatomy of an Input File
+A minimal, runnable `water.gjf` at `B3LYP/6-31G(d)`:
 
-> As shown above, blank lines separate the four main sections:
-> - **Section 1 (Link 0 & Route section)**: See the [Gaussian 09 user manual](https://www.baidu.com/s?wd=g09%20%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6&rsv_spt=1&rsv_iqid=0xce519ed00005c3d7&issp=1&f=8&rsv_bp=1&rsv_idx=2&ie=utf-8&rqlang=cn&tn=sitehao123&rsv_enter=0&oq=g09%2520%25E4%25BD%25BF%25E7%2594%25A8%25E8%25AF%25B4%25E6%2598%258E%25E4%25B9%25A6&rsv_t=b5f7Sm7aKLp818iBSOkNaOHkUav6%2BKuVRyRjEvgG2xQUNzgF8chxoeDJrvjkNO2WUw&rsv_pq=eafaf8810004c4d3).
+```text
+%nprocshared=4
+%mem=2GB
+%chk=water.chk
+#p B3LYP/6-31G(d)
+
+Water single-point energy calculation
+
+0 1
+O    0.00000000    0.00000000    0.11730000
+H    0.00000000    0.75720000   -0.46920000
+H    0.00000000   -0.75720000   -0.46920000
+
+```
+
+---
+
+### 2. Anatomy of a Gaussian Input File
+
+A Gaussian input file consists of ordered blocks separated by **single blank lines** (see the [Gaussian Input Documentation](https://gaussian.com/input/)):
+
 ![](http://p7b7this6.bkt.clouddn.com/18-6-3/66392621.jpg)
-> - **Section 2 (Title section)**: Free-text description of the system;
-> - **Section 3 (Molecule specification)**: Charge, multiplicity, and Cartesian coordinates;
-> - **Section 4 (Internal coordinates / optional sections)**: Optional internal coordinates or extra directives.
 
-### Model Chemistries
+1. **Link 0 commands (starting with `%`)**: Resource and file settings such as `%nprocshared=4` (CPU cores), `%mem=2GB` (memory), and `%chk=water.chk` (checkpoint file storing wavefunctions and geometry).
+2. **Route section (starting with `#`)**: Job type, method, and basis set, e.g., `#p B3LYP/6-31G(d)` (`#p` enables verbose output; single-point energy `SP` is the default—add `opt freq` for geometry optimization and vibrational frequencies). Follow with a **blank line**.
+3. **Title section**: Short human-readable description (cannot be empty or contain blank lines; ignored by the solver). Follow with a **blank line**.
+4. **Molecule specification**:
+   - First line: **charge and spin multiplicity** (`0 1` for neutral singlet water, where multiplicity is `2S + 1`: `1` for closed-shell singlet, `2` for a doublet radical);
+   - Subsequent lines: molecular geometry in Cartesian coordinates (`X Y Z`, in Å) or Z-matrix internal coordinates.
+5. **Optional sections**: Extra input blocks (e.g., `Gen` basis definitions or `ModRedundant` constraints), separated by blank lines.
 
-> Overview of Model Chemistries:
+> <mark>Common beginner pitfall</mark>: Always leave **at least 1–2 trailing blank lines** at the end of the `.gjf` file; omitting them triggers an `L101` unexpected end-of-file error.
+
+---
+
+### 3. Model Chemistries
+
 ![](http://p7b7this6.bkt.clouddn.com/18-6-3/23060002.jpg)
-> In essence, the philosophy of Gaussian is that **the choice of theoretical model** should match both **the size and nature of the molecular system** and **the available computational resources**.
->
-> Common model chemistries are summarized below:
-> ![](http://p7b7this6.bkt.clouddn.com/18-6-3/92851808.jpg)
 
-### Running Gaussian
+The core philosophy of Model Chemistry is choosing a **method + basis set** that balances **chemical accuracy for the system size and electronic structure** against **available computational resources**.
 
-> This example uses `B3LYP/6-31G*`:
-> - On Linux: `g09 < water.gjf &> water.log`
-> - On Windows: see the figure below.
+![](http://p7b7this6.bkt.clouddn.com/18-6-3/92851808.jpg)
+
+- **Quick tests / tutorials**: `HF/3-21G`, `B3LYP/6-31G(d)`
+- **Routine organic optimizations & frequencies**: `B3LYP-D3(BJ)/6-31G(d,p)`, `M06-2X/6-31G(d,p)`, `ωB97XD/def2-SVP`
+- **High-accuracy single-point energies**: `M06-2X/def2-TZVP`, `ωB97XD/def2-TZVP` (include diffuse functions such as `6-311+G(d,p)` or `ma-def2-TZVP` for anions and hydrogen-bonded complexes)
+
+---
+
+### 4. Running Gaussian
+
+- **Linux terminal** (note the zero in **`g09`**, or `g16` for Gaussian 16):
+
+```bash
+g09 < water.gjf > water.log 2>&1
+# Background execution:
+nohup g09 < water.gjf > water.log 2>&1 &
+```
+
+- **Windows GUI (Gaussian 09W)**: Open the `.gjf` file and click Run, as shown below:
+
 ![](http://p7b7this6.bkt.clouddn.com/18-6-3/75662299.jpg)
 
-### Gaussian Output (`water.out` or `water.log`)
+---
 
-> Open the output file in a text editor; `Normal termination` at the end confirms the job completed successfully.
+### 5. Inspecting Output (`water.out` / `water.log`)
+
+Check the tail of the log file; **`Normal termination`** confirms the run succeeded (if you encounter `Error termination`, see the [Gaussian FAQ Index](/en/posts/gaussian-faq-index/)):
+
+```bash
+tail -n 3 water.log
+```
+
 ![](http://p7b7this6.bkt.clouddn.com/18-6-3/37747855.jpg)
+
+For quick shell commands to parse energies, coordinates, orbitals, and charges, see [Useful Scripts and Commands for Gaussian](/en/posts/gaussian-useful-scripts-and-commands/).
+
+---
 
 ### Closing Thoughts
 
-As illustrated below:
+As illustrated below, computational tools extend our numerical reach, yet **abstracting real chemical problems into sound theoretical models** and **critically interpreting computed outputs** still depend on human scientific judgment.
 
-Computer programs compensate for the limits of human numerical computation, yet **abstracting real-world problems into models** and **analyzing and interpreting computed outputs** still require human insight—which is why computers have not replaced scientists.
-
-Research on applying artificial intelligence to chemistry is progressing rapidly; whether we will eventually reach the ultimate goal of **asking a question and immediately obtaining the answer** remains to be seen.
+Even as AI and machine learning rapidly advance in chemistry, a solid grasp of quantum chemistry remains essential for choosing valid models and verifying physical reliability.
 
 ![](http://p7b7this6.bkt.clouddn.com/18-6-3/84152400.jpg)
