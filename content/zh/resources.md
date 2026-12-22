@@ -1,6 +1,5 @@
 ---
 title: "资源归档"
-url: "/resources/"
 summary: "由旧仓库 resources_archive 与 Old-jekyll-blog 整理迁入的静态动图与媒体资源"
 ShowToc: true
 ---

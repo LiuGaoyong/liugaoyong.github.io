@@ -1,10 +1,11 @@
-# Build and deploy Hugo site to GitHub Pages
-name: Deploy Hugo site to Pages
+# Build and deploy bilingual Hugo site (ZH / EN) to GitHub Pages
+name: Build & Deploy Hugo Site
 
 on:
   push:
     branches:
       - main
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -13,8 +14,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -22,47 +23,74 @@ defaults:
 
 jobs:
   build:
+    name: Build bilingual site (ZH / EN)
     runs-on: ubuntu-latest
     env:
-      HUGO_VERSION: 0.172.3
+      HUGO_VERSION: 0.172.4
     steps:
       - name: Install Hugo CLI
         run: |
-          wget -O ${{ runner.temp }}/hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb \
-          && sudo dpkg -i ${{ runner.temp }}/hugo.deb
+          curl -fsSL -o "${{ runner.temp }}/hugo.deb" \
+            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb"
+          sudo dpkg -i "${{ runner.temp }}/hugo.deb"
+          hugo version
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
           fetch-depth: 0
 
       - name: Setup Pages
         id: pages
-        uses: actions/configure-pages@v5
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
 
-      - name: Build with Hugo
+      - name: Build production site
         env:
           HUGO_CACHEDIR: ${{ runner.temp }}/hugo_cache
           HUGO_ENVIRONMENT: production
         run: |
-          hugo \
-            --gc \
-            --minify \
-            --baseURL "${{ steps.pages.outputs.base_url }}/"
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            hugo --gc --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
+          else
+            hugo --gc --minify
+          fi
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Verify bilingual build outputs and drafts
+        env:
+          HUGO_CACHEDIR: ${{ runner.temp }}/hugo_cache
+        run: |
+          for f in \
+            public/index.html \
+            public/index.json \
+            public/index.xml \
+            public/archives/index.html \
+            public/search/index.html \
+            public/en/index.html \
+            public/en/index.json \
+            public/en/index.xml \
+            public/en/archives/index.html \
+            public/en/search/index.html; do
+            test -s "$f" || { echo "Missing or empty build artifact: $f"; exit 1; }
+          done
+          hugo --gc --minify --buildDrafts --destination "${{ runner.temp }}/public-drafts"
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./public
 
   deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

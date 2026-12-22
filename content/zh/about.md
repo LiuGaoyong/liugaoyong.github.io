@@ -1,6 +1,5 @@
 ---
 title: "关于"
-url: "/about/"
 date: 2018-04-12T16:50:01+08:00
 summary: "关于刘高勇（Young）与联系方式"
 ShowToc: false

@@ -1,0 +1,129 @@
+# Monthly bot workflow to check and propose Hugo Extended version updates via PR
+name: Update Hugo Version
+
+on:
+  schedule:
+    - cron: "0 2 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-hugo-version
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  update-hugo:
+    name: Check & open PR for latest Hugo Extended
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WORKFLOW_FILE: .github/workflows/hugo.yml
+      BRANCH_NAME: chore/update-hugo
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Check latest Hugo release
+        id: check
+        run: |
+          CURRENT=$(sed -nE 's/^[[:space:]]*HUGO_VERSION:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' "${WORKFLOW_FILE}" | head -n 1)
+          LATEST=$(gh api repos/gohugoio/hugo/releases/latest --jq '.tag_name' | sed 's/^v//')
+          if [[ ! "${CURRENT}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "${LATEST}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version detected: current='${CURRENT}', latest='${LATEST}'"
+            exit 1
+          fi
+          echo "current=${CURRENT}" >> "${GITHUB_OUTPUT}"
+          echo "latest=${LATEST}" >> "${GITHUB_OUTPUT}"
+          HIGHEST=$(printf '%s\n%s\n' "${CURRENT}" "${LATEST}" | sort -V | tail -n 1)
+          if [ "${CURRENT}" != "${LATEST}" ] && [ "${HIGHEST}" = "${LATEST}" ]; then
+            echo "update_needed=true" >> "${GITHUB_OUTPUT}"
+            echo "Update available: ${CURRENT} -> ${LATEST}"
+          else
+            echo "update_needed=false" >> "${GITHUB_OUTPUT}"
+            echo "Hugo is already up to date (${CURRENT})."
+          fi
+
+      - name: Test build with latest Hugo Extended
+        if: steps.check.outputs.update_needed == 'true'
+        env:
+          HUGO_VERSION: ${{ steps.check.outputs.latest }}
+          HUGO_CACHEDIR: ${{ runner.temp }}/hugo_cache
+        run: |
+          curl -fsSL -o "${{ runner.temp }}/hugo.deb" \
+            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb"
+          sudo dpkg -i "${{ runner.temp }}/hugo.deb"
+          hugo version
+          hugo --gc --minify
+          for f in \
+            public/index.html \
+            public/index.json \
+            public/index.xml \
+            public/archives/index.html \
+            public/search/index.html \
+            public/en/index.html \
+            public/en/index.json \
+            public/en/index.xml \
+            public/en/archives/index.html \
+            public/en/search/index.html; do
+            test -s "$f" || { echo "Missing or empty build artifact: $f"; exit 1; }
+          done
+          hugo --gc --minify --buildDrafts --destination "${{ runner.temp }}/public-drafts"
+          rm -rf public resources/_gen .hugo_build.lock
+
+      - name: Update HUGO_VERSION and open or refresh PR
+        if: steps.check.outputs.update_needed == 'true'
+        env:
+          CURRENT: ${{ steps.check.outputs.current }}
+          LATEST: ${{ steps.check.outputs.latest }}
+        run: |
+          python3 - <<'EOF'
+          import os, re
+          from pathlib import Path
+
+          wf = Path(os.environ["WORKFLOW_FILE"])
+          latest = os.environ["LATEST"]
+          text = wf.read_text(encoding="utf-8")
+          updated, n = re.subn(
+              r"^(\s*HUGO_VERSION:\s*)[0-9]+\.[0-9]+\.[0-9]+",
+              rf"\g<1>{latest}",
+              text,
+              count=1,
+              flags=re.MULTILINE,
+          )
+          assert n == 1, "Failed to locate HUGO_VERSION in workflow file"
+          wf.write_text(updated, encoding="utf-8")
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "${BRANCH_NAME}"
+          git add "${WORKFLOW_FILE}"
+          git commit -m "chore(ci): bump Hugo Extended from ${CURRENT} to ${LATEST}"
+          git push --force origin "${BRANCH_NAME}"
+
+          TITLE="chore(ci): bump Hugo Extended to v${LATEST}"
+          BODY=$(cat <<EOF
+          Automated monthly check found a newer [Hugo Extended](https://github.com/gohugoio/hugo/releases/tag/v${LATEST}) release.
+
+          - **Current**: \`v${CURRENT}\`
+          - **Latest**: \`v${LATEST}\`
+          - **Pre-PR verification**: Passed \`hugo --gc --minify\`, bilingual artifact assertions (\`/\` & \`/en/\`), and \`--buildDrafts\` check using Hugo \`v${LATEST}\`.
+          EOF
+          )
+
+          PR_NUMBER=$(gh pr list --head "${BRANCH_NAME}" --state open --json number --jq '.[0].number // ""')
+          if [ -n "${PR_NUMBER}" ]; then
+            gh pr edit "${PR_NUMBER}" --title "${TITLE}" --body "${BODY}"
+          else
+            gh pr create --base main --head "${BRANCH_NAME}" --title "${TITLE}" --body "${BODY}"
+          fi
