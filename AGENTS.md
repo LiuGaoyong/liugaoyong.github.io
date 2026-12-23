@@ -9,7 +9,6 @@
 3. **严禁直接修改主题子模块 `themes/PaperMod/`**：`themes/PaperMod` 是指向 `adityatelange/hugo-PaperMod` 的 Git submodule，严禁手改其中任何文件。所有样式、脚本与模板定制均须通过仓库根目录的覆盖层（`layouts/_partials/extend_*.html`、`assets/css/extended/*.css` 等）实现；主题升级仅经 Dependabot PR 或 `git submodule update --remote themes/PaperMod` 完成（且不擅自提交）。
 4. **保护既有 URL、`aliases` 与草稿发布状态**：中文主站位于根路径 `/`（`defaultContentLanguage = "zh"`、`defaultContentLanguageInSubdir = false`），博文路由固定为 `/posts/:slug/`，多篇历史迁移博文保留旧站 `aliases`（如 `/gaussian_install/`、`/vasp_install/`、`/grep/`）以防外链失效。未经用户明确指示，不得修改已发布文章的 `slug`、删除已有 `aliases` 或擅自变更文章的 `draft` 状态（公开草稿或下线已发布文章）。
 5. **保持仓库精简，严禁提交构建产物与临时文件**：`public/`、`resources/_gen/` 与 `.hugo_build.lock` 始终保留在 `.gitignore` 中，绝不入库；临时草稿或分析报告不得提交入库。新增站内图片与动图须控制体积（优先压缩 PNG/JPG/WebP），避免大体积未压缩二进制资产膨胀 `.git` 历史。
-6. **只读历史归档区边界**：本博客已整合原 `Old-jekyll-blog`、`hexo-blog`、`Gaussian-FAQ` 与 `resources_archive` 内容，原始历史仓库位于严格只读归档区 `/Users/lgy/Github-Archive/`；如需对照溯源历史文章或素材，严禁修改归档区中任何文件。
 
 ## 环境与必跑检查（与 CI 一致）
 
